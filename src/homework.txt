@@ -1,3 +1,6 @@
 - Add the express.json middleware to your app
 - Make the Dynamic data json send from signup from using postman
 - Get user by API and fine one record from DB eg: user.find & user.findOne
+- Create a delete user API
+- update a record from DB using update or patch
+- Explore the mongoose Documentation for Modal
