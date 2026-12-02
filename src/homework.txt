@@ -4,3 +4,14 @@
 - Create a delete user API
 - update a record from DB using update or patch
 - Explore the mongoose Documentation for Modal
+- validate data sigup API
+- install bcrypt package
+- use Valodator for valid all the felids, need to install(npm i validator);
+- use to encrypt password to DB use bcrypt to install (npm i bcrypt)
+- use to compare from UI and API data using bcrypt.compare method from bcrypt
+- test user password: Password123!
+- userAuth middleware
+- Add the userAuth middleware in profile API and a new sendConnectionRequest API
+- Set the expiry of JWT token and cookies to 7 days
+- Create userSchema method to getJWT()
+- Create userSchema method to comparePassword(passwordInputByUser)

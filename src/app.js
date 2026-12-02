@@ -1,20 +1,34 @@
 const express = require("express");
 const connectDB = require("./config/database");
 const User = require("./models/user");
+const { validateSignupData } = require("./utils/validation");
+const bcrypt = require("bcrypt");
+const cookieParser = require("cookie-parser");
+const jwt = require('jsonwebtoken');
 const app = express();
+const { userAuth } = require("./middleWare/auth");
 const port = 8888;
 
 app.use(express.json());
+// For unsigned cookies
+app.use(cookieParser());
+
 
 //Signup
 app.post("/signup", async (req, res) =>{
-    const user = new User(req.body);
     try{
+        //Validation of data
+        validateSignupData(req);
+        const { firstName, lastName, emailId, password } = req.body;
+
+        // Encrypt the password
+        const passwordHash = await bcrypt.hash(password, 10);
+
+        const user = new User({firstName, lastName, emailId, password:passwordHash });
         await user.save();
         res.send("User Added Successfully");
     }catch (err){
        // MongoDB duplicate key error code
-       console.log(err.message)
         if (err.code === 11000) {
         return res.status(409).json({ error: 'An entry with this email already exists.' });
         }
@@ -24,65 +38,46 @@ app.post("/signup", async (req, res) =>{
    
 });
 
-// Find one record
-app.get("/user", async (req ,res) =>{
-    const userEmail = req.body.emailId;
-
+//login
+app.post("/login", async (req, res) =>{
     try{
-        const user = await User.findOne({emailId : userEmail});
+        const { emailId, password } = req.body;
+        const user = await User.findOne({emailId: emailId});
         if(!user){
-            res.status(404).send("Users is not found")
-        }else{
-            res.send(user);
+            throw new Error("Invalid crendentials");
         }
-        // const users = await User.find({emailId : userEmail});
 
-        // if(users.length === 0){
-        //     res.status(404).send("Users is not found")
-        // }else{
-        //     res.send(users);
-        // }
+        const isPasswordValid = await validatePassword(password);
+        if(isPasswordValid){
+            const token = await user.getJWT();
+            res.cookie("token", token);
+            res.send("Login Succesfully!!!");
+        }else{
+            throw new Error("Invalid crendentials");
+        }
+
     }catch (err){
-        res.status(400).send("Something went wrong");
+        res.status(400).send("Error: " + err.message);
     }
 });
 
-//Feed API - Get all data from DB
-app.get("/feed", async (req, res) =>{
+
+//Profile
+app.get("/profile", userAuth, async (req, res) =>{
     try{
-        const users = await User.find({});
-        res.send(users)
-    }catch (err){
-        res.status(400).send("Something went wrong");
+        const user = req.user;
+        res.send(user)
+    } catch (err){
+        res.status(400).send("Error: " + err.message);
     }
 });
 
-//Delete a user from DB
-app.delete("/user", async (req, res) =>{
-    const userId = req.body.userId;
-    console.log(userId)
-    try{
-        const user = await User.findByIdAndDelete(userId);
-        res.send(user);
-    }catch (err){
-        res.status(400).send("Something went wrong");
-    }
+app.post("/sendConnectionRequest", userAuth, async (req, res) =>{
+
+    console.log("Send connection request");
+
+    res.send("Send connection is done");
 });
-
-//Update the user
-app.patch("/user", async (req, res) =>{
-    const userId = req.body.userId;
-    const data = req.body;
-
-    try{
-        const user = await User.findByIdAndUpdate({_id: userId}, data,{
-            runValidators: true
-        });
-        res.send("updated user successfully");
-    }catch (err){
-        res.status(400).send("Update Failed " + err);
-    }
-})
 
 
 connectDB()
